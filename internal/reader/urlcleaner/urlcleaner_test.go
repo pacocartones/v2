@@ -124,6 +124,13 @@ func TestRemoveTrackingParams(t *testing.T) {
 			baseURL:          "https://example.com",
 			strictComparison: true,
 		},
+		{
+			name:             "Readwise tracking URL",
+			input:            "https://example.com/page?id=123&__readwiseLocation=",
+			expected:         "https://example.com/page?id=123",
+			baseURL:          "https://example.com",
+			strictComparison: true,
+		},
 	}
 
 	for _, tt := range tests {

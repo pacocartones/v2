@@ -102,8 +102,8 @@ var trackingParams = map[string]bool{
 	"_branch_match_id": true,
 	"_branch_referrer": true,
 
-	// Readwise
-	"__readwiseLocation": true,
+	// Readwise (__readwiseLocation; names are lowercased before the lookup)
+	"__readwiselocation": true,
 }
 
 // Outbound tracking parameters are appending the website's url to outbound links.
