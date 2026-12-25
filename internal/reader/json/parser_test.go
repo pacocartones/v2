@@ -860,6 +860,42 @@ func TestParseItemHashPrefersIDOverURL(t *testing.T) {
 	}
 }
 
+func TestParseItemWithNonStringID(t *testing.T) {
+	tests := map[string]string{
+		"49699333":             "49699333",
+		"12345678901234567890": "12345678901234567890",
+		"null":                 "https://example.org/article",
+		"false":                "https://example.org/article",
+		"{}":                   "https://example.org/article",
+	}
+
+	for id, hashInput := range tests {
+		t.Run(id, func(t *testing.T) {
+			data := `{
+				"version": "https://jsonfeed.org/version/1",
+				"title": "Example",
+				"home_page_url": "https://example.org/",
+				"items": [
+					{
+						"id": ` + id + `,
+						"url": "https://example.org/article"
+					}
+				]
+			}`
+
+			feed, err := Parse("https://example.org/feed.json", bytes.NewBufferString(data))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			expected := sha256.Sum256([]byte(hashInput))
+			if feed.Entries[0].Hash != hex.EncodeToString(expected[:]) {
+				t.Errorf("Incorrect entry hash, got: %s", feed.Entries[0].Hash)
+			}
+		})
+	}
+}
+
 func TestParseItemHashUsesURLWhenNoID(t *testing.T) {
 	data := `{
 		"version": "https://jsonfeed.org/version/1",
@@ -1081,6 +1117,46 @@ func TestParseFeedWithRelativeAttachmentURL(t *testing.T) {
 
 	if feed.Entries[0].Enclosures[0].URL != "https://example.org/attachment.mp3" {
 		t.Errorf("Incorrect enclosure URL, got: %q", feed.Entries[0].Enclosures[0].URL)
+	}
+}
+
+func TestParseAttachmentSizeAndDuration(t *testing.T) {
+	tests := map[string]struct {
+		fields string
+		size   int64
+	}{
+		"fractional duration": {`"size_in_bytes": 89970236, "duration_in_seconds": 2145.617`, 89970236},
+		"string values":       {`"size_in_bytes": "3478287", "duration_in_seconds": "00:09:39"`, 3478287},
+		"invalid size":        {`"size_in_bytes": "3 MB"`, 0},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			data := `{
+				"version": "https://jsonfeed.org/version/1.1",
+				"title": "Example",
+				"home_page_url": "https://example.org/",
+				"items": [
+					{
+						"id": "1",
+						"attachments": [{"url": "https://example.org/1.mp3", "mime_type": "audio/mpeg", ` + tc.fields + `}]
+					}
+				]
+			}`
+
+			feed, err := Parse("https://example.org/feed.json", bytes.NewBufferString(data))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(feed.Entries[0].Enclosures) != 1 {
+				t.Fatalf("Incorrect number of enclosures, got: %d", len(feed.Entries[0].Enclosures))
+			}
+
+			if size := feed.Entries[0].Enclosures[0].Size; size != tc.size {
+				t.Errorf("Incorrect enclosure size, got: %d, want: %d", size, tc.size)
+			}
+		})
 	}
 }
 
