@@ -103,7 +103,7 @@ func (t *JSONText) UnmarshalJSON(data []byte) error {
 
 	var number json.Number
 	json.Unmarshal(data, &number)
-	*t = JSONText(number)
+	*t = ""
 	return nil
 }
 
