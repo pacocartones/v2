@@ -8,7 +8,6 @@ import (
 	"html"
 	"log/slog"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -175,11 +174,10 @@ func (j *JSONAdapter) BuildFeed(baseURL string) *model.Feed {
 				continue
 			}
 
-			size, _ := strconv.ParseInt(string(attachment.Size), 10, 64)
 			entry.Enclosures = append(entry.Enclosures, &model.Enclosure{
 				URL:      absoluteAttachmentURL,
 				MimeType: attachment.MimeType,
-				Size:     size,
+				Size:     attachment.Size,
 			})
 		}
 
@@ -188,7 +186,7 @@ func (j *JSONAdapter) BuildFeed(baseURL string) *model.Feed {
 		entry.Tags = appendSorted(entry.Tags, strings.TrimSpace, item.Tags...)
 
 		// Generate a hash for the entry.
-		for _, value := range []string{string(item.ID), item.URL, item.ExternalURL, item.ContentText + item.ContentHTML + item.Summary} {
+		for _, value := range []string{item.ID, item.URL, item.ExternalURL, item.ContentText + item.ContentHTML + item.Summary} {
 			value = strings.TrimSpace(value)
 			if value != "" {
 				entry.Hash = crypto.SHA256(value)
