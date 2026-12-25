@@ -1,0 +1,40 @@
+# Fork-only proof, never sent upstream. scripts/fork_proof.py --kit go fills the @...@ and pushes this file alone to a new
+# branch of our fork, beside proof_kit.py (its docstring says what each part checks).
+name: pc-proof
+on:
+  push:
+    branches: ["pc/r138-mf-JT1-proof"]
+permissions:
+  contents: read
+env:
+  KIT: go
+  BASE: "09473722554f9996a22b9abbcea1ad75f68c2e52"
+  RED: "fa4f064e04a58adc52703d5cbedb0278211acc39"
+  GREEN: "77b51a1d9218733372ddc0e02b337984984f626f"
+  REVERT: "eaf718caca397270fe67a8635fc06772d4d8c226"
+  MUTATION: "a1511406c60924339c5f06c739f0d6b6f237e7af"
+  SETUP: "go mod download"
+  RUNNER: "go test -v -count=1"
+  TEST: "-run '^(TestParseItemWithNonStringID|TestParseAttachmentSizeAndDuration)$' ./internal/reader/json"
+  REASON: "unable to parse feed: json: cannot unmarshal|Incorrect e"
+  REPEAT: "10"
+  SUITE: "make test"
+  CASES: "cases.sh"
+jobs:
+  proof:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["alone", "suite-red", "suite-green", "cases"]
+    steps:
+      - uses: actions/checkout@v7
+        with: {path: kit, persist-credentials: false}
+      - uses: actions/checkout@v7
+        with: {path: src, ref: "77b51a1d9218733372ddc0e02b337984984f626f", fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version: "", go-version-file: src/go.mod, cache-dependency-path: src/go.sum}
+      - run: /usr/bin/python3 -X utf8 "$GITHUB_WORKSPACE/kit/proof_kit.py" "${{ matrix.part }}"
+        working-directory: src
