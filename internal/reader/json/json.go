@@ -92,21 +92,6 @@ func (a *JSONAuthors) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// JSONText unmarshals a string or a number as text, and any other value as an empty string.
-// JSON Feed readers have to convert a numeric item ID to a string, and some feeds send sizes as strings.
-type JSONText string
-
-func (t *JSONText) UnmarshalJSON(data []byte) error {
-	if err := json.Unmarshal(data, (*string)(t)); err == nil {
-		return nil
-	}
-
-	var number json.Number
-	json.Unmarshal(data, &number)
-	*t = JSONText(number)
-	return nil
-}
-
 type JSONHub struct {
 	// Type defines the protocol used to talk with the hub: "rssCloud" or "WebSub".
 	Type string `json:"type"`
@@ -118,7 +103,7 @@ type JSONHub struct {
 type JSONItem struct {
 	// Unique identifier for the item.
 	// Ideally, the id is the full URL of the resource described by the item, since URLs make great unique identifiers.
-	ID JSONText `json:"id"`
+	ID string `json:"id"`
 
 	// URL of the resource described by the item.
 	URL string `json:"url"`
@@ -181,5 +166,8 @@ type JSONAttachment struct {
 	Title string `json:"title"`
 
 	// Size of the attachment in bytes.
-	Size JSONText `json:"size_in_bytes"`
+	Size int64 `json:"size_in_bytes"`
+
+	// Duration of the attachment in seconds.
+	Duration int `json:"duration_in_seconds"`
 }
